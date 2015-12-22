@@ -1,8 +1,8 @@
-Introduction
+## Introduction
 
 This page describes the design of the scripts. It explains what the setup on each server takes care of, the applications that the scripts call and how the overall transfer process was designed.
 
-Details
+## Details
 
 The objective of the system is to transfer files from one server to another quickly, securely and in a managed way. This means that the following objectives must be satisfied:
 
@@ -17,7 +17,7 @@ The destination must allow for the use of an isolated account for security purpo
 The two sides should authenticate properly in batch mode and should not require user interaction.
 In the following paragraphs, the design will detail how the requirements have been satisfied.
 
-Source configuration
+## Source configuration
 
 The source side of the transfer uses a number of directories for file management. The main directory of the setup on the source contains the script. The subdirectories are used to insert files for transfer or for logging or archiving purposes. The layout is as follows:
 
@@ -30,7 +30,7 @@ The source side of the transfer uses a number of directories for file management
 |outbox |The directory where files need to be put to be transferred|
 |processing |A directory where files are copied to from the outbox to indicate they are being processed|
 
-Destination configuration
+## Destination configuration
 
 The destination side uses two separate accounts for processing. One account is set up for secure transfer only and receiving the files in an inbox. Another account is used to extract the files from the inbox and move it elsewhere for further processing.
 
@@ -39,7 +39,7 @@ The destination side uses two separate accounts for processing. One account is s
 |/home/'<'username'>'/inbox|The inbox where the sftp server processes stores the files that are sent by the source server| |available |A directory on the second account where the files from the inbox are copied to, once the files have completely been transferred.|
 |log |The log files for the destination process.|
 
-Never pick up incomplete files
+## Never pick up incomplete files
 
 This requirement is met by using different utilities and mechanisms. On the source side where files are transferred from, a process or user would typically store a file in the outbox directory.
 
@@ -53,17 +53,17 @@ The transfer process uses a simple naming scheme to complete the transfer. The c
 
 Further down the stream, there may be other processes consuming from the available directory. To prevent any problems picking up files there, you should typically ensure that the available directory is on the same drive as the inbox directory of the other account. When on the same drive, a move operation creates an inode pointing to the data of the file without a byte-for-byte copy of the entire data area. In that case, the move operation is instantaneous and any other processes will never pick up incomplete files. If the available and inbox directories are on different drives (or worse, on different machines), the move will require a copy operation instead, creating the potential that the file is picked up whilst incomplete.
 
-Do not attempt to copy files indefinitely on failure
+## Do not attempt to copy files indefinitely on failure
 
 To reduce system load, if any problem occurs when moving, deleting or transferring a file on the client, the file is moved to the error directory and a message is written to the log. On success, the file transferred is moved to the archive directory.
 
-On the use of SFTP
+## On the use of SFTP
 
 SFTP is the protocol of choice for executing the file transfer. SFTP is a utility and server-side process which has a wide range of configuration options and customisations. Using SFTP instead of any other custom means allows administrators to customize the process to meet specific policies or guidelines.
 
 The default instructions require SFTP to be used as part of a batch process, scheduled through a scheduler like cron for example for a particular UNIX user with particular permissions on the system. For this reason, it should be possible to login to a remote server securely non-interactively.
 
-Therefore, the system requires a private/public key pair to be generated on the client machine. The public key is then exchanged with the destination server and installed in the secure account meant for sftp transfers. There, it is stored in the authorized''keys_store for that particular user._
+Therefore, the system requires a private/public key pair to be generated on the client machine. The public key is then exchanged with the destination server and installed in the secure account meant for sftp transfers. There, it is stored in the authorizedkeys store for that particular user.
 
 This allows the client UNIX user to login with its private key to the destination machine under that user and get directed to a particular inbox.
 
